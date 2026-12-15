@@ -199,3 +199,85 @@ async def test_upload_pdf_and_reject_unsupported_extension(
             assert [c.page_number for c in chunks] == [1, 2]
             assert "LED-WP-50W" in chunks[0].content
             assert "UN38.3" in chunks[1].content
+
+
+def test_rrf_fuse_ranks_boosts_dual_match() -> None:
+    import uuid
+
+    id_a, id_b, id_c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    # id_b appears in BOTH vector (#2) and keyword (#1) -> should outrank id_a (vector #1 only)
+    fused = rag_service.rrf_fuse_ranks(
+        vector_ids=[id_a, id_b],
+        keyword_ids=[id_b, id_c],
+        rrf_k=60,
+    )
+    assert fused[0][0] == id_b
+    assert fused[0][2] == 2  # vector_rank
+    assert fused[0][3] == 1  # keyword_rank
+
+
+@pytest.mark.asyncio
+async def test_hybrid_search_endpoint_with_vector_and_keyword_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Chunk 1 gets vector closer to [1, 0, ...], Chunk 2 gets vector closer to [0, 1, ...]
+    vec_led = [1.0] + [0.0] * 1023
+    vec_battery = [0.0, 1.0] + [0.0] * 1022
+
+    async def fake_embed_texts(texts: list[str]) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        for t in texts:
+            if "UN38.3" in t:
+                vectors.append(vec_battery)
+            else:
+                vectors.append(vec_led)
+        return vectors
+
+    async def fake_embed_text(text: str) -> list[float]:
+        return vec_battery if "UN38.3" in text else vec_led
+
+    monkeypatch.setattr(rag_service, "embed_texts", fake_embed_texts)
+    monkeypatch.setattr(rag_service, "embed_text", fake_embed_text)
+
+    md_text = (
+        "LED-WP-50W IP66 floodlight has CE and RoHS certificates, lead time 15 days.\n"
+        "---page---\n"
+        "PPS-1000W-LFP portable power station carries UN38.3 and MSDS sea freight certificates."
+    )
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        upload_resp = await client.post(
+            "/api/v1/knowledge/upload",
+            files={"file": ("TEST_Certs.md", md_text.encode("utf-8"), "text/markdown")},
+        )
+        assert upload_resp.status_code == 201
+
+        # Dual-branch hybrid search (both vector & keyword match page 2)
+        search_resp = await client.get(
+            "/api/v1/knowledge/search",
+            params={"q": "UN38.3 MSDS battery", "top_k": 3},
+        )
+        assert search_resp.status_code == 200
+        hits = search_resp.json()["hits"]
+        assert len(hits) >= 1
+        assert hits[0]["doc_name"] == "TEST_Certs.md"
+        assert hits[0]["page_number"] == 2
+        assert hits[0]["vector_rank"] == 1
+        assert hits[0]["keyword_rank"] == 1
+
+        # Keyword-only fallback when embedding API is unavailable
+        async def fake_embed_none(_text: str) -> None:
+            return None
+
+        monkeypatch.setattr(rag_service, "embed_text", fake_embed_none)
+        fallback_resp = await client.get(
+            "/api/v1/knowledge/search",
+            params={"q": "LED-WP-50W RoHS", "top_k": 3},
+        )
+        assert fallback_resp.status_code == 200
+        fallback_hits = fallback_resp.json()["hits"]
+        assert len(fallback_hits) >= 1
+        assert fallback_hits[0]["page_number"] == 1
+        assert fallback_hits[0]["vector_rank"] is None
+        assert fallback_hits[0]["keyword_rank"] == 1

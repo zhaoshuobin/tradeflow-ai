@@ -20,3 +20,20 @@ class KnowledgeDocumentRead(BaseModel):
 class KnowledgeDocumentListResponse(BaseModel):
     items: list[KnowledgeDocumentRead]
     total: int
+
+
+class KnowledgeSearchHit(BaseModel):
+    chunk_id: uuid.UUID
+    document_id: uuid.UUID
+    doc_name: str
+    page_number: int
+    content: str
+    snippet: str
+    rrf_score: float
+    vector_rank: int | None = None
+    keyword_rank: int | None = None
+
+
+class KnowledgeSearchResponse(BaseModel):
+    query: str
+    hits: list[KnowledgeSearchHit]

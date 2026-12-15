@@ -12,7 +12,7 @@
 - [x] **T1.1** 实现 `products` 后端 CRUD 接口及 CSV 批量导入接口；新增/更新产品时异步生成并写入 `embedding` 向量。
 - [x] **T1.2** 开发前端 `ProductsView` 页面：支持搜索、新增/编辑产品（含可视化编辑 MOQ 阶梯价）、CSV 导入。
 - [x] **T1.3** 实现 `rag_service.py` 与知识库上传接口：支持 PDF（`pypdf`/`pymupdf`）和 Markdown 按页解析、滑窗切片（Chunk Size 500, Overlap 80）、后台异步调用 Embedding API 入库并更新解析状态。
-- [ ] **T1.4** 实现混合检索方法（`pgvector` 向量相似度 + 关键词过滤 + RRF 融合排序），并开发前端 `KnowledgeView` 上传与状态展示页。
+- [x] **T1.4** 实现混合检索方法（`pgvector` 向量相似度 + 关键词过滤 + RRF 融合排序），并开发前端 `KnowledgeView` 上传与状态展示页。
 
 ## Phase 2：核心确定性报价引擎 + Agent 状态流（核心亮点）
 - [ ] **T2.1** 编写纯 Python 的 `pricing_engine.py`：根据 SKU、数量自动命中 MOQ 阶梯单价，计算总箱数（向上取整）、总 CBM、总毛重、EXW/FOB/CIF 费用与汇率换算；**编写 `pytest` 单元测试覆盖边界条件（低于 MOQ、跨阶梯、多 SKU 汇总）**。

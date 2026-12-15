@@ -1,13 +1,50 @@
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, Response, UploadFile, status
 
 from app.core.deps import CurrentUser, DbSession
-from app.schemas.knowledge import KnowledgeDocumentListResponse, KnowledgeDocumentRead
+from app.schemas.knowledge import (
+    KnowledgeDocumentListResponse,
+    KnowledgeDocumentRead,
+    KnowledgeSearchHit,
+    KnowledgeSearchResponse,
+)
 from app.services import rag_service
 from app.services.rag_service import KnowledgeNotFoundError
 
 router = APIRouter(prefix="/knowledge", tags=["knowledge"])
+
+
+@router.get("/search", response_model=KnowledgeSearchResponse)
+async def search_knowledge_base(
+    current_user: CurrentUser,
+    db: DbSession,
+    q: str = Query(..., min_length=1, description="Search query"),
+    top_k: int = Query(default=5, ge=1, le=20),
+) -> KnowledgeSearchResponse:
+    hits = await rag_service.hybrid_search(
+        db=db,
+        owner_id=current_user,
+        query=q,
+        top_k=top_k,
+    )
+    return KnowledgeSearchResponse(
+        query=q,
+        hits=[
+            KnowledgeSearchHit(
+                chunk_id=h.chunk_id,
+                document_id=h.document_id,
+                doc_name=h.doc_name,
+                page_number=h.page_number,
+                content=h.content,
+                snippet=h.snippet,
+                rrf_score=h.rrf_score,
+                vector_rank=h.vector_rank,
+                keyword_rank=h.keyword_rank,
+            )
+            for h in hits
+        ],
+    )
 
 
 @router.get("/documents", response_model=KnowledgeDocumentListResponse)
