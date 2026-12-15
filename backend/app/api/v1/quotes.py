@@ -1,7 +1,7 @@
 from decimal import Decimal
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -10,7 +10,7 @@ from app.models.inquiry import Inquiry
 from app.models.product import Product
 from app.models.quote import Quote
 from app.schemas.quote import QuoteRead, QuoteUpdateRequest
-from app.services import pricing_engine
+from app.services import pdf_service, pricing_engine
 from app.services.pricing_engine import QuoteLineInput, QuoteProductSpec
 
 router = APIRouter(prefix="/quotes", tags=["quotes"])
@@ -139,3 +139,19 @@ async def update_quote(
     await db.commit()
     await db.refresh(quote)
     return QuoteRead.model_validate(quote)
+
+
+@router.get("/{quote_id}/pdf")
+async def export_quote_pdf(
+    quote_id: uuid.UUID,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> Response:
+    quote = await _get_owned_quote(db, quote_id, current_user)
+    pdf_bytes = pdf_service.generate_quotation_pdf(quote)
+    filename = f"{quote.quote_no}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

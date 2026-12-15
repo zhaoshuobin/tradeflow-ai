@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Commercial Quotation - {{ quote.quote_no }}</title>
+  <style>
+    @page { size: A4; margin: 18mm 15mm; }
+    body {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      font-size: 11px;
+      line-height: 1.5;
+      margin: 0;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1e3a8a;
+      letter-spacing: 0.3px;
+    }
+    .brand-sub {
+      font-size: 10px;
+      color: #475569;
+      margin-top: 3px;
+    }
+    .doc-badge {
+      text-align: right;
+    }
+    .doc-badge h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 1px;
+      color: #0f172a;
+    }
+    .doc-meta {
+      margin-top: 4px;
+      font-size: 10px;
+      color: #334155;
+    }
+    .info-grid {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+    .info-box {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .info-box h3 {
+      margin: 0 0 6px 0;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #64748b;
+      letter-spacing: 0.5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+    }
+    th {
+      background: #1e293b;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 10px;
+      text-align: left;
+      padding: 7px 8px;
+    }
+    td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 7px 8px;
+      vertical-align: top;
+    }
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .summary-wrap {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-top: 10px;
+    }
+    .logistics-box {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .totals-box {
+      width: 260px;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+    }
+    .totals-row.grand {
+      border-top: 1.5px solid #1e293b;
+      margin-top: 6px;
+      padding-top: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    .terms {
+      margin-top: 20px;
+      border-top: 1px solid #cbd5e1;
+      padding-top: 10px;
+      font-size: 10px;
+      color: #475569;
+    }
+    .terms h4 {
+      margin: 0 0 4px 0;
+      font-size: 11px;
+      color: #0f172a;
+    }
+    .terms ul {
+      margin: 0;
+      padding-left: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand-title">{{ company.name }}</div>
+      <div class="brand-sub">{{ company.address }}</div>
+      <div class="brand-sub">Email: {{ company.email }} | Tel: {{ company.phone }}</div>
+    </div>
+    <div class="doc-badge">
+      <h1>QUOTATION</h1>
+      <div class="doc-meta">
+        <div><strong>Quote No.:</strong> {{ quote.quote_no }}</div>
+        <div><strong>Issue Date:</strong> {{ issue_date }}</div>
+        <div><strong>Valid Until:</strong> {{ valid_until }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-box">
+      <h3>Prepared For (Buyer)</h3>
+      <div><strong>{{ buyer_name }}</strong></div>
+      {% if buyer_email %}
+      <div>{{ buyer_email }}</div>
+      {% endif %}
+    </div>
+    <div class="info-box">
+      <h3>Commercial Terms</h3>
+      <div><strong>Incoterm:</strong> {{ quote.incoterm }} {{ quote.destination_port or "" }}</div>
+      <div><strong>Currency:</strong> {{ quote.currency }} (Rate: {{ "%.4f"|format(quote.exchange_rate|float) }})</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 14%;">SKU</th>
+        <th style="width: 34%;">Description</th>
+        <th class="num" style="width: 9%;">Qty</th>
+        <th class="num" style="width: 12%;">Unit Price</th>
+        <th class="num" style="width: 13%;">Amount</th>
+        <th class="num" style="width: 9%;">Cartons</th>
+        <th class="num" style="width: 9%;">CBM</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in quote.items %}
+      <tr>
+        <td><strong>{{ item.sku }}</strong></td>
+        <td>{{ item.name_en }}</td>
+        <td class="num">{{ item.qty }}</td>
+        <td class="num">{{ quote.currency }} {{ "%.2f"|format(item.unit_price|float) }}</td>
+        <td class="num"><strong>{{ quote.currency }} {{ "%.2f"|format(item.subtotal|float) }}</strong></td>
+        <td class="num">{{ item.cartons }}</td>
+        <td class="num">{{ "%.4f"|format(item.cbm|float) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="summary-wrap">
+    <div class="logistics-box">
+      <div><strong>Packing &amp; Logistics Summary</strong></div>
+      <div>Total Cartons: <strong>{{ total_cartons }} ctns</strong></div>
+      <div>Total Volume: <strong>{{ "%.4f"|format(quote.total_cbm|float) }} CBM</strong></div>
+      <div>Total Gross Weight: <strong>{{ "%.2f"|format(quote.total_weight_kg|float) }} kg</strong></div>
+    </div>
+
+    <div class="totals-box">
+      <div class="totals-row">
+        <span>Items Subtotal:</span>
+        <span>{{ quote.currency }} {{ "%.2f"|format(items_subtotal) }}</span>
+      </div>
+      <div class="totals-row">
+        <span>{{ quote.incoterm }} Handling / Freight Fee:</span>
+        <span>{{ quote.currency }} {{ "%.2f"|format(quote.extra_fee|float) }}</span>
+      </div>
+      <div class="totals-row grand">
+        <span>GRAND TOTAL:</span>
+        <span>{{ quote.currency }} {{ "%.2f"|format(quote.total_amount|float) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="terms">
+    <h4>Standard Terms &amp; Conditions</h4>
+    <ul>
+      <li><strong>Payment Terms:</strong> 30% T/T deposit upon order confirmation, 70% balance against copy of B/L.</li>
+      <li><strong>Lead Time:</strong> 15–20 working days after receipt of deposit and artwork confirmation.</li>
+      <li><strong>Validity:</strong> This quotation is valid for 15 days from the issue date.</li>
+      <li><strong>Packing:</strong> Standard export corrugated cartons with shipping marks.</li>
+    </ul>
+  </div>
+</body>
+</html>
