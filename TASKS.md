@@ -17,7 +17,7 @@
 ## Phase 2：核心确定性报价引擎 + Agent 状态流（核心亮点）
 - [x] **T2.1** 编写纯 Python 的 `pricing_engine.py`：根据 SKU、数量自动命中 MOQ 阶梯单价，计算总箱数（向上取整）、总 CBM、总毛重、EXW/FOB/CIF 费用与汇率换算；**编写 `pytest` 单元测试覆盖边界条件（低于 MOQ、跨阶梯、多 SKU 汇总）**。
 - [x] **T2.2** 封装 3 个 Agent Tools：`search_products`、`calculate_quote`、`search_knowledge_base`（带严格 Pydantic 参数校验与友好错误提示）。
-- [ ] **T2.3** 编写 `agent_engine.py` 与 `POST /api/v1/inquiries/analyze` SSE 接口：
+- [x] **T2.3** 编写 `agent_engine.py` 与 `POST /api/v1/inquiries/analyze` SSE 接口：
   - Step 1：调用 DeepSeek JSON Mode 提取结构化意图与中文翻译，推送 `intent` 事件。
   - Step 2：运行 Tool Calling 循环（最多 5 轮防死循环），实时推送 `tool_call` / `tool_result` / `quote_draft` / `citations` 事件。
   - Step 3：基于确定性报价结果与检索片段，流式生成目标语种商务邮件（`text_delta`），结束后落库并推送 `done`。
