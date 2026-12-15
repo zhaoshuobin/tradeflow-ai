@@ -33,7 +33,7 @@
 ## Phase 4：询盘看板、统计仪表盘与交付打磨
 - [x] **T4.1** 开发 `KanbanView` 页面：按状态（待报价 / 已报价 / 跟进中 / 已成单）展示历史询盘，支持点击回溯到工作台、拖拽或下拉修改状态。
 - [x] **T4.2** 在看板顶部增加轻量统计卡片：累计处理询盘数、平均 Agent 响应耗时、累计 Token 消耗与估算成本（元）。
-- [ ] **T4.3** 完善生产级 `docker-compose.yml`（含 Nginx 托管 Vue 打包产物并反向代理 `/api/`，注意关闭 Nginx 对 SSE 的 `proxy_buffering`）和带架构图、演示截图的 `README.md`。
+- [x] **T4.3** 完善生产级 `docker-compose.yml`（含 Nginx 托管 Vue 打包产物并反向代理 `/api/`，注意关闭 Nginx 对 SSE 的 `proxy_buffering`）和带架构图、演示截图的 `README.md`。
 
 ## Phase 5：权限补齐与线上部署（MVP 跑通后执行）
 - [ ] **T5.1** 新增 `users` 表与 JWT 登录/注册接口，替换 `app/core/deps.py` 中的 `get_current_user` 为真实 Token 校验。
