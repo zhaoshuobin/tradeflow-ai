@@ -4,7 +4,7 @@
 
 ## Phase 0：基础设施与最小骨架（跑通联调）
 - [x] **T0.1** 编写 `docker-compose.yml`（使用 `pgvector/pgvector:pg16` 镜像）和 `.env.example`，初始化 `backend/`（FastAPI + SQLAlchemy Async + Alembic）与 `frontend/`（Vue 3 + TS + Tailwind + Pinia）。
-- [ ] **T0.2** 按 `SCHEMA.md` 编写全部 SQLAlchemy 模型与初始 Alembic 迁移，配置 `app/core/deps.py` 中的 `get_current_user` 占位依赖，启动数据库验证建表成功。
+- [x] **T0.2** 按 `SCHEMA.md` 编写全部 SQLAlchemy 模型与初始 Alembic 迁移，配置 `app/core/deps.py` 中的 `get_current_user` 占位依赖，启动数据库验证建表成功。
 - [ ] **T0.3** 编写 `backend/scripts/seed_data.py`：预置 10 条真实感强的外贸产品数据（如户外 LED 灯具/储能电源，含阶梯价、箱规、HS 编码）和 3 封不同语种（英/西/德）的示例询盘。
 - [ ] **T0.4** 搭建前端侧边栏主布局（工作台 / 产品库 / 知识库 / 询盘看板 4 个路由）并打通后端 `/api/v1/health` 连通性检查。
 
