@@ -27,7 +27,8 @@ flowchart LR
 - **零重型框架依赖**：后端严禁引入 LangChain / LlamaIndex，基于原生 `openai.AsyncOpenAI` 手写 3-Step Agent 状态流（JSON Mode 意图提取 → 最多 5 轮 Tool Calling 防死循环 → 严格基于确定性报价与 RAG 片段的流式多语种写信）。
 - **确定性报价引擎（`pricing_engine.py`）**：全链路 `Decimal` + `ROUND_HALF_UP`，自动命中 MOQ 阶梯单价、低于 MOQ 自动告警回退基准价、箱数向上取整、累计 CBM 与毛重、EXW/FOB/CIF 费用与多币种汇率换算，附带 14 组边界条件 `pytest` 单测。
 - **LLM 与 Embedding 严格解耦**：对话走 DeepSeek (`deepseek-chat`)，向量化独立配置硅基流动 / 通义千问 `BAAI/bge-m3`（1024 维）；未配置 API Key 时自动支持关键词降级检索与演示模式闭环。
-- **RRF 混合检索与页码溯源**：支持 PDF（`pypdf` 按页解析）与 Markdown 滑窗切片（500 字 / 重叠 80 字），`pgvector` 余弦距离 + Postgres 关键词 RRF 融合排序，前端卡片高亮展示「文档名 · 第 X 页」。
+- **RRF 混合检索 + HNSW 向量索引 + Cross-Encoder 精排**：支持 PDF（`pypdf` 按页解析）与 Markdown 滑窗切片（500 字 / 重叠 80 字）；`products` 与 `knowledge_chunks` 均建立 `pgvector` HNSW 余弦索引（`m=16, ef_construction=64`）；RRF 粗排后可选接入 `BAAI/bge-reranker-v2-m3` 精排，前端卡片高亮展示「文档名 · 第 X 页」与 Rerank 分数。
+- **多租户 JWT 鉴权与免密演示通道**：完整 `users` 表 + `scrypt` 密码哈希 + JWT 校验，前端登录页内置醒目的「一键体验演示账号」按钮（直达 `demo_user` 预置数据）。
 - **生产级 SSE 体验**：前端采用原生 `fetch` + `ReadableStream` 处理粘包、断包与 `AbortController` 取消；生产 Nginx 配置 `proxy_buffering off` 确保逐字打字机推送不卡顿。
 
 ---
@@ -65,11 +66,22 @@ docker compose exec backend python -m scripts.seed_data
    # 访问 http://localhost:5173
    ```
 
-### 4. 运行测试与类型检查
+### 4. 运行测试、离线评测与类型检查
 ```bash
-# 后端单元测试（覆盖报价引擎边界、Agent Tools、SSE 流、RAG 混合检索、PDF 导出、仪表盘统计）
+# 后端单元测试（43 项测试：报价引擎边界、Agent Tools、SSE 流、RAG 混合检索与 Rerank、HNSW 索引、PDF 导出、JWT 鉴权）
 cd backend && pytest -v
+
+# 运行离线基准评测集（输出 Markdown 评测报告至 backend/evals/latest_report.md）
+cd backend && python -m evals.run_eval
 
 # 前端严格 TypeScript 检查与构建
 cd frontend && npm run type-check && npm run build
 ```
+
+### 5. 离线评测基准（`backend/evals/latest_report.md`）
+
+| 评测维度 | 用例数 | 实测得分 | 说明 |
+| :--- | :---: | :---: | :--- |
+| 确定性报价引擎 (`pricing_engine`) | 6 | **6/6 (100.0%)** | MOQ 阶梯、低于 MOQ 告警、向上取整箱数、EXW/FOB/CIF 与 EUR 汇率零误差 |
+| 多语种产品目录检索 | 6 | **Recall@3 100.0% / MRR 1.000** | 英/西/德/中混排询盘精准匹配 SKU |
+| RAG 混合检索与页码溯源 | 6 | **Recall@3 100.0% / Page@1 100.0% / MRR 1.000** | 精准定位文档页码与关键词（本地平均检索耗时 `~2.2 ms`） |

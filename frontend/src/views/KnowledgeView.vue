@@ -321,6 +321,12 @@ function formatDate(iso: string): string {
             <div class="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
               <span>Vector: {{ hit.vector_rank ? `#${hit.vector_rank}` : "-" }}</span>
               <span>Keyword: {{ hit.keyword_rank ? `#${hit.keyword_rank}` : "-" }}</span>
+              <span
+                v-if="hit.rerank_score !== null"
+                class="text-emerald-600 font-semibold"
+              >
+                Rerank: {{ hit.rerank_score.toFixed(4) }}
+              </span>
             </div>
           </article>
         </div>

@@ -39,6 +39,7 @@ async def search_knowledge_base(
                 content=h.content,
                 snippet=h.snippet,
                 rrf_score=h.rrf_score,
+                rerank_score=h.rerank_score,
                 vector_rank=h.vector_rank,
                 keyword_rank=h.keyword_rank,
             )

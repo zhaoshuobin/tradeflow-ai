@@ -1,0 +1,164 @@
+{
+  "pricing_cases": [
+    {
+      "id": "price-01-fob-multi-sku",
+      "description": "Multi-SKU FOB Shenzhen quotation (500x LED-WP-50W + 200x LED-HB-150W)",
+      "items": [
+        { "sku": "LED-WP-50W", "qty": 500 },
+        { "sku": "LED-HB-150W", "qty": 200 }
+      ],
+      "incoterm": "FOB",
+      "currency": "USD",
+      "exchange_rate": "1.0000",
+      "expected_total_amount": "11750.00",
+      "expected_total_cartons": 75,
+      "expected_below_moq": false
+    },
+    {
+      "id": "price-02-below-moq-warning",
+      "description": "Below MOQ order (30x LED-WP-50W EXW) triggers warning and base tier price",
+      "items": [
+        { "sku": "LED-WP-50W", "qty": 30 }
+      ],
+      "incoterm": "EXW",
+      "currency": "USD",
+      "exchange_rate": "1.0000",
+      "expected_total_amount": "375.00",
+      "expected_total_cartons": 2,
+      "expected_below_moq": true
+    },
+    {
+      "id": "price-03-carton-ceil",
+      "description": "Non-divisible quantity (501x LED-WP-50W EXW) rounds cartons up to 26",
+      "items": [
+        { "sku": "LED-WP-50W", "qty": 501 }
+      ],
+      "incoterm": "EXW",
+      "currency": "USD",
+      "exchange_rate": "1.0000",
+      "expected_total_amount": "5110.20",
+      "expected_total_cartons": 26,
+      "expected_below_moq": false
+    },
+    {
+      "id": "price-04-cif-eur-power",
+      "description": "CIF Valencia in EUR (100x PPS-1000W-LFP + 100x SOL-100W-FOLD, rate 0.92)",
+      "items": [
+        { "sku": "PPS-1000W-LFP", "qty": 100 },
+        { "sku": "SOL-100W-FOLD", "qty": 100 }
+      ],
+      "incoterm": "CIF",
+      "currency": "EUR",
+      "exchange_rate": "0.9200",
+      "expected_total_amount": "30541.42",
+      "expected_total_cartons": 120,
+      "expected_below_moq": false
+    },
+    {
+      "id": "price-05-high-tier-solar-street",
+      "description": "High MOQ tier hit (500x LED-SL-60W FOB)",
+      "items": [
+        { "sku": "LED-SL-60W", "qty": 500 }
+      ],
+      "incoterm": "FOB",
+      "currency": "USD",
+      "exchange_rate": "1.0000",
+      "expected_total_amount": "23600.00",
+      "expected_total_cartons": 250,
+      "expected_below_moq": false
+    },
+    {
+      "id": "price-06-manual-extra-fee",
+      "description": "Explicit extra_fee override (100x SOL-200W-FOLD FOB with $500 extra fee)",
+      "items": [
+        { "sku": "SOL-200W-FOLD", "qty": 100 }
+      ],
+      "incoterm": "FOB",
+      "currency": "USD",
+      "exchange_rate": "1.0000",
+      "extra_fee": "500.00",
+      "expected_total_amount": "10900.00",
+      "expected_total_cartons": 25,
+      "expected_below_moq": false
+    }
+  ],
+  "product_retrieval_cases": [
+    {
+      "id": "prod-01-en-floodlight",
+      "query": "50W IP66 waterproof outdoor LED floodlight",
+      "expected_sku": "LED-WP-50W"
+    },
+    {
+      "id": "prod-02-en-highbay",
+      "query": "150W UFO industrial high bay light 0-10V dimmable",
+      "expected_sku": "LED-HB-150W"
+    },
+    {
+      "id": "prod-03-es-power",
+      "query": "1000W 1024Wh LiFePO4 portable power station",
+      "expected_sku": "PPS-1000W-LFP"
+    },
+    {
+      "id": "prod-04-en-solar-panel",
+      "query": "100W foldable monocrystalline solar panel IP67",
+      "expected_sku": "SOL-100W-FOLD"
+    },
+    {
+      "id": "prod-05-de-street-light",
+      "query": "60W All-in-One Solar LED Street Light IP66",
+      "expected_sku": "LED-SL-60W"
+    },
+    {
+      "id": "prod-06-zh-triproof",
+      "query": "40W 1.2米 LED 三防支架灯",
+      "expected_sku": "LED-TP-40W"
+    }
+  ],
+  "rag_corpus": {
+    "filename": "Outdoor_LED_Power_Export_Manual_2026.md",
+    "pages": [
+      "Page 1 - Outdoor LED Lighting Certifications & Lead Time: All LED-WP-50W, LED-WP-100W, and LED-HB-150W models carry valid CE, RoHS, and EMC certificates. Standard production lead time is 15 working days for 500pcs and 22 working days for 1000pcs+. Warranty is 3 years for floodlights and 5 years for UFO high bay lights.",
+      "Page 2 - Portable Power Station Dangerous Goods Compliance: PPS-500W-LFP, PPS-1000W-LFP, and PPS-2000W-LFP use automotive-grade LiFePO4 cells (3500+ cycles) and hold full UN38.3, MSDS, CE, RoHS, and UL2743 certifications required for international sea freight and air cargo transport. EU Schuko, US, and UK AC outlets are available.",
+      "Page 3 - OEM Branding & Sample Policy: OEM silk-screen logo printing is free for orders >= 100 units per SKU, and custom color gift box packaging requires MOQ 300 units. Express air samples (1-2 pcs) can be dispatched via DHL/FedEx within 3 working days after sample fee receipt.",
+      "Page 4 - Payment Terms & Sea Freight Consolidation: Standard payment term is 30% T/T deposit upon Proforma Invoice confirmation and 70% balance against copy of Bill of Lading (B/L). LCL shipments under 15 CBM depart weekly from Shenzhen Yantian and Ningbo Beilun ports."
+    ]
+  },
+  "rag_retrieval_cases": [
+    {
+      "id": "rag-01-ce-leadtime",
+      "query": "LED-WP-50W CE RoHS certificate and lead time for 500pcs",
+      "expected_page": 1,
+      "expected_keyword": "15 working days"
+    },
+    {
+      "id": "rag-02-un383-msds",
+      "query": "PPS-1000W-LFP UN38.3 MSDS sea freight battery certification",
+      "expected_page": 2,
+      "expected_keyword": "UN38.3"
+    },
+    {
+      "id": "rag-03-oem-logo",
+      "query": "OEM silk-screen logo printing MOQ and custom packaging",
+      "expected_page": 3,
+      "expected_keyword": "100 units"
+    },
+    {
+      "id": "rag-04-sample-dhl",
+      "query": "air samples DHL FedEx delivery days",
+      "expected_page": 3,
+      "expected_keyword": "3 working days"
+    },
+    {
+      "id": "rag-05-payment-tt",
+      "query": "T/T deposit balance Bill of Lading payment terms",
+      "expected_page": 4,
+      "expected_keyword": "30% T/T"
+    },
+    {
+      "id": "rag-06-battery-cycles",
+      "query": "LiFePO4 cycles EU Schuko outlet UL2743",
+      "expected_page": 2,
+      "expected_keyword": "3500+ cycles"
+    }
+  ]
+}

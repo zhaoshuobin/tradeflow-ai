@@ -30,6 +30,7 @@ class KnowledgeSearchHit(BaseModel):
     content: str
     snippet: str
     rrf_score: float
+    rerank_score: float | None = None
     vector_rank: int | None = None
     keyword_rank: int | None = None
 

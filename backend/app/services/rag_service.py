@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import AsyncSessionLocal
 from app.models.knowledge import KnowledgeChunk, KnowledgeDocument
 from app.services.embedding_service import embed_text, embed_texts
+from app.services.rerank_service import rerank_documents
 
 logger = logging.getLogger(__name__)
 
@@ -276,6 +277,7 @@ class HybridSearchHit:
     rrf_score: float
     vector_rank: int | None
     keyword_rank: int | None
+    rerank_score: float | None = None
 
 
 def tokenize_query(query: str) -> list[str]:
@@ -437,12 +439,15 @@ async def hybrid_search(
         scored_kw.sort(key=lambda item: (-item[0], -item[1]))
         keyword_ids = [item[2] for item in scored_kw[:candidate_limit]]
 
-    # 3. RRF Fusion
+    # 3. RRF Fusion + Optional Cross-Encoder Rerank
     fused = rrf_fuse_ranks(vector_ids=vector_ids, keyword_ids=keyword_ids, rrf_k=rrf_k)
-    hits: list[HybridSearchHit] = []
-    for cid, score, v_rank, k_rank in fused[:top_k]:
+    rerank_pool_size = max(top_k * 2, 10)
+    pool = fused[:rerank_pool_size]
+
+    candidate_hits: list[HybridSearchHit] = []
+    for cid, score, v_rank, k_rank in pool:
         doc_id, filename, page_num, content = chunk_meta[cid]
-        hits.append(
+        candidate_hits.append(
             HybridSearchHit(
                 chunk_id=cid,
                 document_id=doc_id,
@@ -455,4 +460,28 @@ async def hybrid_search(
                 keyword_rank=k_rank,
             )
         )
-    return hits
+
+    if len(candidate_hits) > 1:
+        reranked = await rerank_documents(
+            query=cleaned_query,
+            documents=[hit.content for hit in candidate_hits],
+            top_n=top_k,
+        )
+        if reranked:
+            return [
+                HybridSearchHit(
+                    chunk_id=candidate_hits[item.index].chunk_id,
+                    document_id=candidate_hits[item.index].document_id,
+                    doc_name=candidate_hits[item.index].doc_name,
+                    page_number=candidate_hits[item.index].page_number,
+                    content=candidate_hits[item.index].content,
+                    snippet=candidate_hits[item.index].snippet,
+                    rrf_score=candidate_hits[item.index].rrf_score,
+                    vector_rank=candidate_hits[item.index].vector_rank,
+                    keyword_rank=candidate_hits[item.index].keyword_rank,
+                    rerank_score=item.relevance_score,
+                )
+                for item in reranked[:top_k]
+            ]
+
+    return candidate_hits[:top_k]

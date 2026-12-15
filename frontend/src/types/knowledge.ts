@@ -24,6 +24,7 @@ export interface KnowledgeSearchHit {
   content: string;
   snippet: string;
   rrf_score: number;
+  rerank_score: number | null;
   vector_rank: number | null;
   keyword_rank: number | null;
 }

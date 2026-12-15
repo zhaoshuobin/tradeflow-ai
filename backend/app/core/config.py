@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-m3"
     embedding_dimensions: int = 1024
 
+    # Cross-Encoder Reranker (Optional, falls back to RRF when unconfigured)
+    rerank_base_url: str = "https://api.siliconflow.cn/v1/rerank"
+    rerank_api_key: str = ""
+    rerank_model: str = "BAAI/bge-reranker-v2-m3"
+
     # JWT Auth (Phase 5)
     jwt_secret_key: str = "tradeflow-dev-secret-change-in-production-min-32-bytes"
     jwt_algorithm: str = "HS256"
