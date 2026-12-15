@@ -1,0 +1,11 @@
+[project]
+name = "tradeflow-ai-backend"
+version = "0.1.0"
+description = "TradeFlow AI - B2B Foreign Trade Intelligent Inquiry & Quotation Backend"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
