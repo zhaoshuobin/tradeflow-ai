@@ -31,5 +31,9 @@ export async function requestJson<T>(
     throw new ApiError(response.status, detail || `HTTP ${response.status}`);
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
 }

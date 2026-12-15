@@ -10,7 +10,7 @@
 
 ## Phase 1：产品库 CRUD 与 RAG 知识库引擎
 - [x] **T1.1** 实现 `products` 后端 CRUD 接口及 CSV 批量导入接口；新增/更新产品时异步生成并写入 `embedding` 向量。
-- [ ] **T1.2** 开发前端 `ProductsView` 页面：支持搜索、新增/编辑产品（含可视化编辑 MOQ 阶梯价）、CSV 导入。
+- [x] **T1.2** 开发前端 `ProductsView` 页面：支持搜索、新增/编辑产品（含可视化编辑 MOQ 阶梯价）、CSV 导入。
 - [ ] **T1.3** 实现 `rag_service.py` 与知识库上传接口：支持 PDF（`pypdf`/`pymupdf`）和 Markdown 按页解析、滑窗切片（Chunk Size 500, Overlap 80）、后台异步调用 Embedding API 入库并更新解析状态。
 - [ ] **T1.4** 实现混合检索方法（`pgvector` 向量相似度 + 关键词过滤 + RRF 融合排序），并开发前端 `KnowledgeView` 上传与状态展示页。
 
