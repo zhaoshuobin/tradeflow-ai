@@ -7,9 +7,12 @@ import pytest
 from sqlalchemy import delete
 
 from app.core.database import AsyncSessionLocal, engine
+from app.core.security import create_access_token
 from app.main import app
 from app.models.inquiry import Inquiry
 from app.services import agent_engine
+
+AUTH_HEADERS = {"Authorization": f"Bearer {create_access_token('demo_user')}"}
 
 
 def _parse_sse_stream(raw_text: str) -> list[tuple[str, Any]]:
@@ -52,7 +55,7 @@ async def test_analyze_inquiry_sse_stream_and_quote_patch(
     )
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         resp = await client.post(
             "/api/v1/inquiries/analyze",
             json={"raw_email": raw_email, "tone": "formal"},

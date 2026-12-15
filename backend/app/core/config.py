@@ -15,7 +15,12 @@ class Settings(BaseSettings):
     )
 
     app_env: str = "development"
-    cors_origins: List[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    cors_origins: List[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
     # Database
     database_url: str = "postgresql+asyncpg://tradeflow:tradeflow_secret@localhost:5432/tradeflow_db"
@@ -30,6 +35,11 @@ class Settings(BaseSettings):
     embedding_api_key: str = ""
     embedding_model: str = "BAAI/bge-m3"
     embedding_dimensions: int = 1024
+
+    # JWT Auth (Phase 5)
+    jwt_secret_key: str = "tradeflow-dev-secret-change-in-production-min-32-bytes"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 10080
 
     @field_validator("cors_origins", mode="before")
     @classmethod

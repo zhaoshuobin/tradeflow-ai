@@ -7,10 +7,13 @@ import pytest
 from sqlalchemy import delete
 
 from app.core.database import AsyncSessionLocal, engine
+from app.core.security import create_access_token
 from app.main import app
 from app.models.inquiry import Inquiry
 from app.models.quote import Quote
 from app.services import pdf_service
+
+AUTH_HEADERS = {"Authorization": f"Bearer {create_access_token('demo_user')}"}
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +76,7 @@ async def test_render_html_and_export_quote_pdf() -> None:
         assert "5450.00" in html
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         resp = await client.get(f"/api/v1/quotes/{quote_id}/pdf")
         assert resp.status_code == 200
         assert resp.headers["content-type"] == "application/pdf"

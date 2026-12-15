@@ -1,5 +1,6 @@
 import { requestJson } from "@/api/http";
 import { streamPostSse } from "@/api/sse";
+import { getAuthToken } from "@/api/token";
 import type {
   CitationItem,
   DoneEventData,
@@ -130,5 +131,7 @@ export function updateQuote(
 }
 
 export function getQuotePdfUrl(quoteId: string): string {
-  return `${API_BASE}/quotes/${quoteId}/pdf`;
+  const token = getAuthToken();
+  const base = `${API_BASE}/quotes/${quoteId}/pdf`;
+  return token ? `${base}?token=${encodeURIComponent(token)}` : base;
 }

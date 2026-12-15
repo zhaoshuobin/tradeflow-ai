@@ -1,18 +1,28 @@
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 import pytest
 
 from app import models  # noqa: F401
 from app.core.database import Base
 from app.core.deps import get_current_user
+from app.core.security import create_access_token
 
 
 @pytest.mark.asyncio
-async def test_get_current_user_returns_demo_user() -> None:
-    user_id = await get_current_user()
+async def test_get_current_user_verifies_jwt_token() -> None:
+    token = create_access_token("demo_user")
+    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+    user_id = await get_current_user(credentials=creds, token=None)
     assert user_id == "demo_user"
+
+    with pytest.raises(HTTPException) as exc_info:
+        await get_current_user(credentials=None, token=None)
+    assert exc_info.value.status_code == 401
 
 
 def test_all_schema_tables_registered() -> None:
     expected_tables = {
+        "users",
         "products",
         "knowledge_documents",
         "knowledge_chunks",

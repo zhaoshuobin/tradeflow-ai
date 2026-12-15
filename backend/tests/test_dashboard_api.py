@@ -4,7 +4,10 @@ from httpx import ASGITransport, AsyncClient
 import pytest
 
 from app.core.database import engine
+from app.core.security import create_access_token
 from app.main import app
+
+AUTH_HEADERS = {"Authorization": f"Bearer {create_access_token('demo_user')}"}
 
 
 @pytest.fixture(autouse=True)
@@ -16,7 +19,7 @@ async def dispose_engine_after_test() -> AsyncGenerator[None, None]:
 @pytest.mark.asyncio
 async def test_dashboard_stats_endpoint() -> None:
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         resp = await client.get("/api/v1/dashboard/stats")
         assert resp.status_code == 200
         data = resp.json()

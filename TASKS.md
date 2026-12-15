@@ -36,5 +36,5 @@
 - [x] **T4.3** 完善生产级 `docker-compose.yml`（含 Nginx 托管 Vue 打包产物并反向代理 `/api/`，注意关闭 Nginx 对 SSE 的 `proxy_buffering`）和带架构图、演示截图的 `README.md`。
 
 ## Phase 5：权限补齐与线上部署（MVP 跑通后执行）
-- [ ] **T5.1** 新增 `users` 表与 JWT 登录/注册接口，替换 `app/core/deps.py` 中的 `get_current_user` 为真实 Token 校验。
-- [ ] **T5.2** 前端增加登录页，并提供醒目的**“一键体验演示账号”**按钮（直接免密登录 `demo_user` 浏览预置数据），部署到云服务器绑定域名或 IP。
+- [x] **T5.1** 新增 `users` 表与 JWT 登录/注册接口，替换 `app/core/deps.py` 中的 `get_current_user` 为真实 Token 校验。
+- [x] **T5.2** 前端增加登录页，并提供醒目的**“一键体验演示账号”**按钮（直接免密登录 `demo_user` 浏览预置数据），部署到云服务器绑定域名或 IP。

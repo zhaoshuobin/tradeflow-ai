@@ -5,9 +5,12 @@ import pytest
 from sqlalchemy import delete, func, select
 
 from app.core.database import AsyncSessionLocal, engine
+from app.core.security import create_access_token
 from app.main import app
 from app.models.knowledge import KnowledgeChunk, KnowledgeDocument
 from app.services import rag_service
+
+AUTH_HEADERS = {"Authorization": f"Bearer {create_access_token('demo_user')}"}
 
 
 def _build_minimal_pdf(pages_text: list[str]) -> bytes:
@@ -106,7 +109,7 @@ async def test_upload_markdown_list_and_cascade_delete(
     )
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         upload_resp = await client.post(
             "/api/v1/knowledge/upload",
             files={"file": ("TEST_Export_FAQ.md", md_text.encode("utf-8"), "text/markdown")},
@@ -165,7 +168,7 @@ async def test_upload_pdf_and_reject_unsupported_extension(
     )
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         bad_resp = await client.post(
             "/api/v1/knowledge/upload",
             files={"file": ("TEST_invalid.txt", b"hello", "text/plain")},
@@ -246,7 +249,7 @@ async def test_hybrid_search_endpoint_with_vector_and_keyword_fallback(
     )
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         upload_resp = await client.post(
             "/api/v1/knowledge/upload",
             files={"file": ("TEST_Certs.md", md_text.encode("utf-8"), "text/markdown")},

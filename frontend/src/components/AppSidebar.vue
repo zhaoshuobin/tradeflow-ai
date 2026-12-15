@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import {
   BookOpen,
   KanbanSquare,
+  LogOut,
   Package,
   RefreshCw,
   Sparkles,
@@ -12,6 +13,7 @@ import {
 } from "lucide-vue-next";
 
 import { useAppStore } from "@/stores/app";
+import { useAuthStore } from "@/stores/auth";
 
 interface NavItem {
   name: string;
@@ -53,7 +55,14 @@ const navItems: NavItem[] = [
 ];
 
 const route = useRoute();
+const router = useRouter();
 const appStore = useAppStore();
+const authStore = useAuthStore();
+
+function handleLogout(): void {
+  authStore.logout();
+  void router.replace({ name: "login" });
+}
 
 const statusBadge = computed(() => {
   if (appStore.connectionState === "connected") {
@@ -178,8 +187,18 @@ const statusBadge = computed(() => {
       </div>
 
       <div class="mt-3 flex items-center justify-between px-1 text-xs text-slate-400">
-        <span>演示模式</span>
-        <span class="font-mono text-slate-300">demo_user</span>
+        <span class="font-mono text-slate-200 truncate">
+          {{ authStore.user?.username || "demo_user" }}
+        </span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-400 hover:text-rose-300 hover:bg-slate-800 transition-colors"
+          title="退出登录"
+          @click="handleLogout"
+        >
+          <LogOut class="w-3.5 h-3.5" />
+          退出
+        </button>
       </div>
     </div>
   </aside>

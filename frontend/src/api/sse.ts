@@ -1,3 +1,5 @@
+import { clearAuthToken, getAuthToken } from "@/api/token";
+
 export interface SseFrame {
   event: string;
   data: string;
@@ -16,15 +18,24 @@ export interface PostSseOptions {
  * multi-byte UTF-8 boundaries, and AbortController cancellation.
  */
 export async function streamPostSse(options: PostSseOptions): Promise<void> {
+  const token = getAuthToken();
   const response = await fetch(options.url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "text/event-stream",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(options.body),
     signal: options.signal,
   });
+
+  if (response.status === 401) {
+    clearAuthToken();
+    if (window.location.pathname !== "/login") {
+      window.location.assign("/login");
+    }
+  }
 
   if (!response.ok) {
     const errText = await response.text().catch(() => response.statusText);

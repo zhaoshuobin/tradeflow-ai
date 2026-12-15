@@ -6,9 +6,12 @@ import pytest
 from sqlalchemy import delete
 
 from app.core.database import AsyncSessionLocal, engine
+from app.core.security import create_access_token
 from app.main import app
 from app.models.product import Product
 from app.services import product_service
+
+AUTH_HEADERS = {"Authorization": f"Bearer {create_access_token('demo_user')}"}
 
 
 @pytest.fixture(autouse=True)
@@ -23,7 +26,7 @@ async def cleanup_test_products() -> AsyncGenerator[None, None]:
 @pytest.mark.asyncio
 async def test_list_and_search_seeded_products() -> None:
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         list_resp = await client.get("/api/v1/products")
         assert list_resp.status_code == 200
         data = list_resp.json()
@@ -63,7 +66,7 @@ async def test_product_crud_and_mocked_embedding_writeback(
     }
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         create_resp = await client.post("/api/v1/products", json=create_payload)
         assert create_resp.status_code == 201
         created = create_resp.json()
@@ -120,7 +123,7 @@ async def test_import_products_csv_upsert_and_error_handling(
     )
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
         first_resp = await client.post(
             "/api/v1/products/import",
             files={"file": ("products.csv", csv_content.encode("utf-8"), "text/csv")},
