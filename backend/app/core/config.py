@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import List
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
@@ -52,6 +52,13 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @model_validator(mode="after")
+    def reject_default_secret_in_prod(self) -> "Settings":
+        default_secret = "tradeflow-dev-secret-change-in-production-min-32-bytes"
+        if self.app_env.lower() == "production" and self.jwt_secret_key == default_secret:
+            raise ValueError("Production requires a strong custom JWT_SECRET_KEY in .env")
+        return self
 
 
 settings = Settings()
