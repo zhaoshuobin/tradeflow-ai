@@ -26,6 +26,12 @@ from app.services.pricing_engine import QuoteCalculationResult
 logger = logging.getLogger(__name__)
 
 _PLACEHOLDER_LLM_KEYS = {"", "sk-your-deepseek-api-key", "your-api-key"}
+ALLOWED_LLM_HOSTS = {
+    "api.deepseek.com",
+    "api.openai.com",
+    "api.siliconflow.cn",
+    "dashscope.aliyuncs.com",
+}
 MAX_TOOL_ROUNDS = 5
 
 TONE_INSTRUCTIONS: dict[str, str] = {
@@ -35,8 +41,9 @@ TONE_INSTRUCTIONS: dict[str, str] = {
 }
 
 
-def is_llm_configured() -> bool:
-    return settings.llm_api_key.strip() not in _PLACEHOLDER_LLM_KEYS
+def is_llm_configured(override_api_key: str | None = None) -> bool:
+    key = (override_api_key if override_api_key is not None else settings.llm_api_key).strip()
+    return key not in _PLACEHOLDER_LLM_KEYS
 
 
 def format_sse(event: str, data: Any) -> str:
@@ -323,16 +330,29 @@ async def analyze_inquiry_stream(
     raw_email: str,
     tone: str = "formal",
     inquiry_id: uuid.UUID | None = None,
+    llm_api_key_override: str | None = None,
+    llm_base_url_override: str | None = None,
+    llm_model_override: str | None = None,
 ) -> AsyncGenerator[str, None]:
     """3-step Agent pipeline yielding SSE events strictly matching SCHEMA.md."""
     started_at = time.perf_counter()
     prompt_tokens = 0
     completion_tokens = 0
 
+    override_key = (llm_api_key_override or "").strip()
+    effective_api_key = override_key or settings.llm_api_key.strip()
+    effective_base_url = (llm_base_url_override or "").strip() or settings.llm_base_url
+    effective_model = (llm_model_override or "").strip() or settings.llm_model
+
     try:
         inquiry = await _load_or_create_inquiry(db, owner_id, raw_email, inquiry_id)
 
-        if not is_llm_configured():
+        has_llm_key = (
+            is_llm_configured(override_key)
+            if override_key
+            else is_llm_configured()
+        )
+        if not has_llm_key:
             async for event_str in _run_demo_mode_pipeline(
                 db=db,
                 owner_id=owner_id,
@@ -345,15 +365,15 @@ async def analyze_inquiry_stream(
             return
 
         client = AsyncOpenAI(
-            api_key=settings.llm_api_key,
-            base_url=settings.llm_base_url,
+            api_key=effective_api_key,
+            base_url=effective_base_url,
         )
         try:
             # =====================================================
             # Step 1: JSON Mode intent extraction & Chinese translation
             # =====================================================
             intent_resp = await client.chat.completions.create(
-                model=settings.llm_model,
+                model=effective_model,
                 response_format={"type": "json_object"},
                 temperature=0.1,
                 messages=[
@@ -438,7 +458,7 @@ async def analyze_inquiry_stream(
 
             for _round in range(MAX_TOOL_ROUNDS):
                 completion = await client.chat.completions.create(
-                    model=settings.llm_model,
+                    model=effective_model,
                     messages=tool_messages,  # type: ignore[arg-type]
                     tools=AGENT_TOOLS_SCHEMA,  # type: ignore[arg-type]
                     tool_choice="auto",
@@ -545,7 +565,7 @@ async def analyze_inquiry_stream(
             )
 
             reply_stream = await client.chat.completions.create(
-                model=settings.llm_model,
+                model=effective_model,
                 stream=True,
                 stream_options={"include_usage": True},
                 temperature=0.4,

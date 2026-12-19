@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { Component } from "vue";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   BookOpen,
   KanbanSquare,
+  KeyRound,
   LogOut,
   Package,
   RefreshCw,
@@ -12,6 +13,8 @@ import {
   Workflow,
 } from "lucide-vue-next";
 
+import { llmConfigState } from "@/api/llmConfig";
+import LlmSettingsModal from "@/components/LlmSettingsModal.vue";
 import { useAppStore } from "@/stores/app";
 import { useAuthStore } from "@/stores/auth";
 
@@ -58,6 +61,9 @@ const route = useRoute();
 const router = useRouter();
 const appStore = useAppStore();
 const authStore = useAuthStore();
+const showLlmSettings = ref(false);
+
+const hasCustomKey = computed(() => Boolean(llmConfigState.apiKey.trim()));
 
 function handleLogout(): void {
   authStore.logout();
@@ -186,6 +192,27 @@ const statusBadge = computed(() => {
         </div>
       </div>
 
+      <button
+        type="button"
+        class="mt-2.5 w-full rounded-lg bg-slate-800/80 hover:bg-slate-800 px-3 py-2 flex items-center justify-between text-xs transition-colors border border-slate-700/60"
+        title="填写或管理临时 API Key（仅存 sessionStorage）"
+        @click="showLlmSettings = true"
+      >
+        <span class="flex items-center gap-2 min-w-0">
+          <KeyRound
+            class="w-3.5 h-3.5 shrink-0"
+            :class="hasCustomKey ? 'text-emerald-400' : 'text-slate-400'"
+          />
+          <span
+            class="truncate"
+            :class="hasCustomKey ? 'text-emerald-300 font-medium' : 'text-slate-300'"
+          >
+            {{ hasCustomKey ? `已启用 · ${llmConfigState.model}` : "演示模式 · 配置 Key" }}
+          </span>
+        </span>
+        <span class="text-[10px] text-slate-500 shrink-0 ml-1">BYOK</span>
+      </button>
+
       <div class="mt-3 flex items-center justify-between px-1 text-xs text-slate-400">
         <span class="font-mono text-slate-200 truncate">
           {{ authStore.user?.username || "demo_user" }}
@@ -201,5 +228,7 @@ const statusBadge = computed(() => {
         </button>
       </div>
     </div>
+
+    <LlmSettingsModal :open="showLlmSettings" @close="showLlmSettings = false" />
   </aside>
 </template>

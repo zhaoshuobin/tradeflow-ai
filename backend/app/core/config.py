@@ -1,8 +1,8 @@
 from pathlib import Path
-from typing import List
+from typing import Annotated, List
 
 from pydantic import field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
 
@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     )
 
     app_env: str = "development"
-    cors_origins: List[str] = [
+    cors_origins: Annotated[List[str], NoDecode] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:5173",

@@ -109,3 +109,56 @@ async def test_analyze_inquiry_sse_stream_and_quote_patch(
         assert patch_inq_resp.status_code == 200
         assert patch_inq_resp.json()["status"] == "following"
         assert patch_inq_resp.json()["customer_name"] == "Test Buyer"
+
+
+def test_is_llm_configured_override() -> None:
+    assert agent_engine.is_llm_configured("sk-override-test") is True
+    assert agent_engine.is_llm_configured("") is False
+    assert agent_engine.is_llm_configured("sk-your-deepseek-api-key") is False
+
+
+@pytest.mark.asyncio
+async def test_analyze_byok_rejects_untrusted_base_url() -> None:
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
+        resp = await client.post(
+            "/api/v1/inquiries/analyze",
+            headers={
+                "X-LLM-API-Key": "sk-test-dummy",
+                "X-LLM-Base-Url": "http://127.0.0.1:8000/v1",
+            },
+            json={"raw_email": "TEST_SSE_MARKER untrusted base url", "tone": "formal"},
+        )
+        assert resp.status_code == 400
+        assert "Unsupported X-LLM-Base-Url" in resp.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_analyze_byok_forwards_ephemeral_headers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, Any] = {}
+
+    async def fake_stream(**kwargs: Any) -> AsyncGenerator[str, None]:
+        captured.update(kwargs)
+        yield agent_engine.format_sse("done", {"token_usage": {"prompt_tokens": 0, "completion_tokens": 0, "latency_ms": 1}})
+
+    from app.api.v1 import inquiries as inquiries_api
+
+    monkeypatch.setattr(inquiries_api, "analyze_inquiry_stream", fake_stream)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
+        resp = await client.post(
+            "/api/v1/inquiries/analyze",
+            headers={
+                "X-LLM-API-Key": "sk-ephemeral-123",
+                "X-LLM-Base-Url": "https://api.deepseek.com/v1",
+                "X-LLM-Model": "deepseek-chat",
+            },
+            json={"raw_email": "TEST_SSE_MARKER forward headers", "tone": "formal"},
+        )
+        assert resp.status_code == 200
+        assert captured["llm_api_key_override"] == "sk-ephemeral-123"
+        assert captured["llm_base_url_override"] == "https://api.deepseek.com/v1"
+        assert captured["llm_model_override"] == "deepseek-chat"

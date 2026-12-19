@@ -1,6 +1,7 @@
+from urllib.parse import urlparse
 import uuid
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
@@ -14,7 +15,7 @@ from app.schemas.inquiry import (
     InquiryUpdateRequest,
 )
 from app.schemas.quote import QuoteRead
-from app.services.agent_engine import analyze_inquiry_stream
+from app.services.agent_engine import ALLOWED_LLM_HOSTS, analyze_inquiry_stream
 
 router = APIRouter(prefix="/inquiries", tags=["inquiries"])
 
@@ -45,18 +46,44 @@ def _to_inquiry_read(inquiry: Inquiry) -> InquiryRead:
     )
 
 
+def _validate_llm_base_url(base_url: str | None) -> str | None:
+    if not base_url:
+        return None
+    cleaned = base_url.strip()
+    if not cleaned:
+        return None
+    parsed = urlparse(cleaned)
+    hostname = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or hostname not in ALLOWED_LLM_HOSTS:
+        allowed = ", ".join(sorted(ALLOWED_LLM_HOSTS))
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported X-LLM-Base-Url. Allowed HTTPS hosts: {allowed}",
+        )
+    return cleaned
+
+
 @router.post("/analyze")
 async def analyze_inquiry(
     payload: InquiryAnalyzeRequest,
     current_user: CurrentUser,
     db: DbSession,
+    x_llm_api_key: str | None = Header(default=None, alias="X-LLM-API-Key"),
+    x_llm_base_url: str | None = Header(default=None, alias="X-LLM-Base-Url"),
+    x_llm_model: str | None = Header(default=None, alias="X-LLM-Model"),
 ) -> StreamingResponse:
+    # Ephemeral BYOK headers: validated in memory, never logged or persisted.
+    validated_base_url = _validate_llm_base_url(x_llm_base_url)
+    validated_model = x_llm_model.strip()[:64] if x_llm_model and x_llm_model.strip() else None
     generator = analyze_inquiry_stream(
         db=db,
         owner_id=current_user,
         raw_email=payload.raw_email,
         tone=payload.tone,
         inquiry_id=payload.inquiry_id,
+        llm_api_key_override=x_llm_api_key,
+        llm_base_url_override=validated_base_url,
+        llm_model_override=validated_model,
     )
     return StreamingResponse(
         generator,

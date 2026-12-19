@@ -1,4 +1,5 @@
 import { requestJson } from "@/api/http";
+import { buildLlmHeaders } from "@/api/llmConfig";
 import { streamPostSse } from "@/api/sse";
 import { getAuthToken } from "@/api/token";
 import type {
@@ -47,6 +48,7 @@ export async function streamAnalyzeInquiry(
       tone: payload.tone,
       ...(payload.inquiry_id ? { inquiry_id: payload.inquiry_id } : {}),
     },
+    headers: buildLlmHeaders(),
     signal,
     onEvent: (frame) => {
       try {

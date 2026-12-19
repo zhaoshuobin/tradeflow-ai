@@ -8,6 +8,7 @@ export interface SseFrame {
 export interface PostSseOptions {
   url: string;
   body: Record<string, unknown>;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   onEvent: (frame: SseFrame) => void;
 }
@@ -25,6 +26,7 @@ export async function streamPostSse(options: PostSseOptions): Promise<void> {
       "Content-Type": "application/json",
       Accept: "text/event-stream",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers ?? {}),
     },
     body: JSON.stringify(options.body),
     signal: options.signal,
