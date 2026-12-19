@@ -13,9 +13,22 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.database import AsyncSessionLocal, engine
-from app.models import Inquiry, Product
+from app.models import Inquiry, KnowledgeChunk, KnowledgeDocument, Product
+from app.services.embedding_service import embed_texts
+from app.services.rag_service import (
+    DEFAULT_CHUNK_OVERLAP,
+    DEFAULT_CHUNK_SIZE,
+    EMBEDDING_BATCH_SIZE,
+    parse_and_chunk_document,
+)
 
 DEMO_OWNER_ID = "demo_user"
+SEED_DOCS_DIR = Path(__file__).resolve().parent / "seed_docs"
+SEED_KNOWLEDGE_FILES: tuple[str, ...] = (
+    "Certifications_and_Compliance_Guide.md",
+    "Lead_Time_OEM_and_Samples_Policy.md",
+    "Payment_Warranty_and_Incoterms.md",
+)
 
 SEED_PRODUCTS: list[dict[str, Any]] = [
     {
@@ -328,6 +341,60 @@ async def seed_database(session: AsyncSession) -> dict[str, int]:
             session.add(Inquiry(owner_id=DEMO_OWNER_ID, **item))
             inserted_inquiries += 1
 
+    inserted_docs = 0
+    for filename in SEED_KNOWLEDGE_FILES:
+        doc_path = SEED_DOCS_DIR / filename
+        if not doc_path.exists():
+            continue
+        existing_doc = await session.scalar(
+            select(KnowledgeDocument).where(
+                KnowledgeDocument.owner_id == DEMO_OWNER_ID,
+                KnowledgeDocument.filename == filename,
+            )
+        )
+        if existing_doc is not None:
+            continue
+
+        file_bytes = doc_path.read_bytes()
+        parsed_chunks = parse_and_chunk_document(
+            file_bytes=file_bytes,
+            file_type="md",
+            chunk_size=DEFAULT_CHUNK_SIZE,
+            overlap=DEFAULT_CHUNK_OVERLAP,
+        )
+        all_embeddings: list[list[float] | None] = []
+        for offset in range(0, len(parsed_chunks), EMBEDDING_BATCH_SIZE):
+            batch_texts = [
+                c.content for c in parsed_chunks[offset : offset + EMBEDDING_BATCH_SIZE]
+            ]
+            batch_vectors = await embed_texts(batch_texts)
+            if batch_vectors and len(batch_vectors) == len(batch_texts):
+                all_embeddings.extend(batch_vectors)
+            else:
+                all_embeddings.extend([None] * len(batch_texts))
+
+        doc = KnowledgeDocument(
+            owner_id=DEMO_OWNER_ID,
+            filename=filename,
+            file_type="md",
+            status="ready",
+            chunk_count=len(parsed_chunks),
+            error_msg=None,
+        )
+        session.add(doc)
+        await session.flush()
+
+        for chunk, vector in zip(parsed_chunks, all_embeddings):
+            session.add(
+                KnowledgeChunk(
+                    document_id=doc.id,
+                    page_number=chunk.page_number,
+                    content=chunk.content,
+                    embedding=vector,
+                )
+            )
+        inserted_docs += 1
+
     await session.commit()
 
     total_products = await session.scalar(
@@ -336,12 +403,19 @@ async def seed_database(session: AsyncSession) -> dict[str, int]:
     total_inquiries = await session.scalar(
         select(func.count(Inquiry.id)).where(Inquiry.owner_id == DEMO_OWNER_ID)
     )
+    total_docs = await session.scalar(
+        select(func.count(KnowledgeDocument.id)).where(
+            KnowledgeDocument.owner_id == DEMO_OWNER_ID
+        )
+    )
 
     return {
         "inserted_products": inserted_products,
         "inserted_inquiries": inserted_inquiries,
+        "inserted_docs": inserted_docs,
         "total_products": int(total_products or 0),
         "total_inquiries": int(total_inquiries or 0),
+        "total_docs": int(total_docs or 0),
     }
 
 
@@ -353,7 +427,9 @@ async def main() -> None:
         f"Seed completed: +{stats['inserted_products']} products "
         f"(total: {stats['total_products']}), "
         f"+{stats['inserted_inquiries']} inquiries "
-        f"(total: {stats['total_inquiries']})."
+        f"(total: {stats['total_inquiries']}), "
+        f"+{stats['inserted_docs']} docs "
+        f"(total: {stats['total_docs']})."
     )
 
 

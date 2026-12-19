@@ -11,6 +11,8 @@ from app.models.knowledge import KnowledgeChunk, KnowledgeDocument
 from app.services import rag_service
 
 AUTH_HEADERS = {"Authorization": f"Bearer {create_access_token('demo_user')}"}
+HYBRID_TEST_OWNER = "test_rag_hybrid_user"
+HYBRID_AUTH_HEADERS = {"Authorization": f"Bearer {create_access_token(HYBRID_TEST_OWNER)}"}
 
 
 def _build_minimal_pdf(pages_text: list[str]) -> bytes:
@@ -77,7 +79,10 @@ async def cleanup_test_documents() -> AsyncGenerator[None, None]:
     yield
     async with AsyncSessionLocal() as session:
         await session.execute(
-            delete(KnowledgeDocument).where(KnowledgeDocument.filename.like("TEST_%"))
+            delete(KnowledgeDocument).where(
+                (KnowledgeDocument.filename.like("TEST_%"))
+                | (KnowledgeDocument.owner_id == HYBRID_TEST_OWNER)
+            )
         )
         await session.commit()
     await engine.dispose()
@@ -249,7 +254,9 @@ async def test_hybrid_search_endpoint_with_vector_and_keyword_fallback(
     )
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test", headers=AUTH_HEADERS) as client:
+    async with AsyncClient(
+        transport=transport, base_url="http://test", headers=HYBRID_AUTH_HEADERS
+    ) as client:
         upload_resp = await client.post(
             "/api/v1/knowledge/upload",
             files={"file": ("TEST_Certs.md", md_text.encode("utf-8"), "text/markdown")},

@@ -1,6 +1,12 @@
 from decimal import Decimal
 
-from scripts.seed_data import SEED_INQUIRIES, SEED_PRODUCTS
+from app.services.rag_service import parse_and_chunk_document
+from scripts.seed_data import (
+    SEED_DOCS_DIR,
+    SEED_INQUIRIES,
+    SEED_KNOWLEDGE_FILES,
+    SEED_PRODUCTS,
+)
 
 
 def test_seed_products_count_and_unique_skus() -> None:
@@ -32,3 +38,14 @@ def test_seed_inquiries_multilingual() -> None:
         assert inquiry["customer_name"]
         assert inquiry["customer_email"]
         assert len(inquiry["raw_email"]) > 100
+
+
+def test_seed_knowledge_docs_exist_and_parse_multipage() -> None:
+    assert len(SEED_KNOWLEDGE_FILES) == 3
+    for filename in SEED_KNOWLEDGE_FILES:
+        doc_path = SEED_DOCS_DIR / filename
+        assert doc_path.exists(), f"Missing seed doc: {doc_path}"
+        chunks = parse_and_chunk_document(doc_path.read_bytes(), file_type="md")
+        assert len(chunks) >= 3
+        pages = {chunk.page_number for chunk in chunks}
+        assert {1, 2, 3}.issubset(pages)
