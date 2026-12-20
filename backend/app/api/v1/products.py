@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, Response, UploadFile, status
 
+from app.core.demo_guard import ensure_demo_sku_deletable
 from app.core.deps import CurrentUser, DbSession
 from app.schemas.product import (
     ProductCreate,
@@ -94,6 +95,8 @@ async def delete_product(
     db: DbSession,
 ) -> Response:
     try:
+        product = await product_service.get_product(db, current_user, product_id)
+        ensure_demo_sku_deletable(current_user, product.sku)
         await product_service.delete_product(db, current_user, product_id)
     except ProductNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc

@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 10080
 
+    # Public Demo Guardrails
+    demo_analyze_rate_limit_per_hour: int = 20
+    demo_byok_rate_limit_per_hour: int = 60
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> object:

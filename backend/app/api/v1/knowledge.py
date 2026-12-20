@@ -1,8 +1,11 @@
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Query, Response, UploadFile, status
+from sqlalchemy import select
 
+from app.core.demo_guard import ensure_demo_doc_deletable
 from app.core.deps import CurrentUser, DbSession
+from app.models.knowledge import KnowledgeDocument
 from app.schemas.knowledge import (
     KnowledgeDocumentListResponse,
     KnowledgeDocumentRead,
@@ -111,6 +114,18 @@ async def delete_knowledge_document(
     current_user: CurrentUser,
     db: DbSession,
 ) -> Response:
+    doc = await db.scalar(
+        select(KnowledgeDocument).where(
+            KnowledgeDocument.id == document_id,
+            KnowledgeDocument.owner_id == current_user,
+        )
+    )
+    if doc is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Knowledge document '{document_id}' not found",
+        )
+    ensure_demo_doc_deletable(current_user, doc.filename)
     try:
         await rag_service.delete_document(
             db=db,

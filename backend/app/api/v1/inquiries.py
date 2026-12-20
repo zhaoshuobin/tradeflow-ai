@@ -6,6 +6,8 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
+from app.core.config import settings
+from app.core.demo_guard import enforce_demo_analyze_rate_limit
 from app.core.deps import CurrentUser, DbSession
 from app.models.inquiry import Inquiry
 from app.schemas.inquiry import (
@@ -75,6 +77,12 @@ async def analyze_inquiry(
     # Ephemeral BYOK headers: validated in memory, never logged or persisted.
     validated_base_url = _validate_llm_base_url(x_llm_base_url)
     validated_model = x_llm_model.strip()[:64] if x_llm_model and x_llm_model.strip() else None
+    enforce_demo_analyze_rate_limit(
+        current_user,
+        has_byok=bool(x_llm_api_key and x_llm_api_key.strip()),
+        server_limit=settings.demo_analyze_rate_limit_per_hour,
+        byok_limit=settings.demo_byok_rate_limit_per_hour,
+    )
     generator = analyze_inquiry_stream(
         db=db,
         owner_id=current_user,
