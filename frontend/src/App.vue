@@ -19,7 +19,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="showSidebar" class="min-h-screen flex bg-slate-50 text-slate-900">
+  <div v-if="showSidebar" class="min-h-screen flex bg-[#F8F9FA] text-slate-900">
     <AppSidebar />
     <main class="flex-1 min-w-0 overflow-y-auto">
       <RouterView />

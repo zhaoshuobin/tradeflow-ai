@@ -5,12 +5,10 @@ import { useRoute, useRouter } from "vue-router";
 import {
   BookOpen,
   KanbanSquare,
-  KeyRound,
   LogOut,
   Package,
-  RefreshCw,
-  Sparkles,
-  Workflow,
+  SlidersHorizontal,
+  Inbox,
 } from "lucide-vue-next";
 
 import { llmConfigState } from "@/api/llmConfig";
@@ -21,7 +19,6 @@ import { useAuthStore } from "@/stores/auth";
 interface NavItem {
   name: string;
   label: string;
-  description: string;
   to: string;
   icon: Component;
 }
@@ -30,28 +27,24 @@ const navItems: NavItem[] = [
   {
     name: "workbench",
     label: "询盘工作台",
-    description: "AI 解析与报价",
     to: "/workbench",
-    icon: Workflow,
+    icon: Inbox,
   },
   {
     name: "products",
-    label: "产品目录库",
-    description: "SKU 与阶梯价",
+    label: "产品目录",
     to: "/products",
     icon: Package,
   },
   {
     name: "knowledge",
-    label: "企业知识库",
-    description: "RAG 文档溯源",
+    label: "合规知识库",
     to: "/knowledge",
     icon: BookOpen,
   },
   {
     name: "kanban",
     label: "询盘看板",
-    description: "状态与转化统计",
     to: "/kanban",
     icon: KanbanSquare,
   },
@@ -70,161 +63,112 @@ function handleLogout(): void {
   void router.replace({ name: "login" });
 }
 
-const statusBadge = computed(() => {
-  if (appStore.connectionState === "connected") {
-    return {
-      dotClass: "bg-emerald-500",
-      textClass: "text-emerald-700",
-      label: "后端已连通",
-    };
-  }
-  if (appStore.connectionState === "checking") {
-    return {
-      dotClass: "bg-amber-400 animate-pulse",
-      textClass: "text-amber-700",
-      label: "正在检测...",
-    };
-  }
-  return {
-    dotClass: "bg-rose-500",
-    textClass: "text-rose-700",
-    label: "后端未连接",
-  };
+const statusDotClass = computed(() => {
+  if (appStore.connectionState === "connected") return "bg-emerald-500";
+  if (appStore.connectionState === "checking") return "bg-amber-400 animate-pulse";
+  return "bg-rose-500";
+});
+
+const statusTitle = computed(() => {
+  if (appStore.connectionState === "connected") return "服务在线（点击刷新）";
+  if (appStore.connectionState === "checking") return "正在检测服务...";
+  return "服务离线（点击重试）";
 });
 </script>
 
 <template>
   <aside
-    class="w-64 shrink-0 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800"
+    class="w-56 shrink-0 bg-white text-slate-800 flex flex-col border-r border-slate-200 select-none"
   >
-    <div class="px-5 py-5 border-b border-slate-800 flex items-center gap-3">
+    <!-- Brand -->
+    <div class="h-14 px-4 border-b border-slate-200 flex items-center gap-2.5">
       <div
-        class="w-9 h-9 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center ring-1 ring-indigo-500/30"
+        class="w-7 h-7 rounded-md bg-slate-900 text-white flex items-center justify-center font-mono text-xs font-bold tracking-tight"
       >
-        <Sparkles class="w-5 h-5" />
+        TF
       </div>
-      <div>
-        <div class="font-semibold text-base tracking-tight text-white">
-          TradeFlow AI
+      <div class="min-w-0">
+        <div class="font-semibold text-sm tracking-tight text-slate-900 leading-none">
+          TradeFlow
         </div>
-        <div class="text-xs text-slate-400">外贸智能询盘报价台</div>
+        <div class="text-[11px] text-slate-400 mt-0.5 leading-none">外贸询盘报价系统</div>
       </div>
     </div>
 
-    <nav class="flex-1 px-3 py-4 space-y-1">
+    <!-- Navigation -->
+    <nav class="flex-1 px-2.5 py-3 space-y-0.5">
+      <div class="px-2.5 pb-1.5 text-[11px] font-medium text-slate-400 tracking-wide">
+        工作空间
+      </div>
       <RouterLink
         v-for="item in navItems"
         :key="item.name"
         :to="item.to"
-        class="group flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors"
+        class="group flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] transition-colors"
         :class="
           route.name === item.name
-            ? 'bg-indigo-600 text-white shadow-sm'
-            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+            ? 'bg-slate-900 text-white font-medium'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
         "
       >
         <component
           :is="item.icon"
-          class="w-5 h-5 shrink-0"
+          class="w-4 h-4 shrink-0"
           :class="
             route.name === item.name
               ? 'text-white'
-              : 'text-slate-400 group-hover:text-slate-200'
+              : 'text-slate-400 group-hover:text-slate-700'
           "
         />
-        <div class="min-w-0">
-          <div class="text-sm font-medium leading-tight">{{ item.label }}</div>
-          <div
-            class="text-xs truncate mt-0.5"
-            :class="
-              route.name === item.name ? 'text-indigo-100' : 'text-slate-400'
-            "
-          >
-            {{ item.description }}
-          </div>
-        </div>
+        <span class="truncate">{{ item.label }}</span>
       </RouterLink>
     </nav>
 
-    <div class="p-4 border-t border-slate-800">
-      <div class="rounded-lg bg-slate-800/80 p-3 space-y-2">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span
-              class="w-2.5 h-2.5 rounded-full shrink-0"
-              :class="statusBadge.dotClass"
-            />
-            <span class="text-xs font-medium text-slate-200">
-              {{ statusBadge.label }}
-            </span>
-          </div>
-          <button
-            type="button"
-            class="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-700 transition-colors disabled:opacity-50"
-            :disabled="appStore.connectionState === 'checking'"
-            title="重新检测后端连通性"
-            @click="appStore.checkBackendHealth()"
-          >
-            <RefreshCw
-              class="w-3.5 h-3.5"
-              :class="{ 'animate-spin': appStore.connectionState === 'checking' }"
-            />
-          </button>
-        </div>
-
-        <div class="text-[11px] text-slate-400 truncate">
-          <template v-if="appStore.connectionState === 'connected'">
-            API: {{ appStore.serviceName }}
-          </template>
-          <template v-else-if="appStore.errorMessage">
-            {{ appStore.errorMessage }}
-          </template>
-          <template v-else>
-            GET /api/v1/health
-          </template>
-        </div>
-
-        <div
-          v-if="appStore.lastCheckedAt"
-          class="text-[11px] text-slate-500"
-        >
-          上次检测：{{ appStore.lastCheckedAt }}
-        </div>
-      </div>
-
+    <!-- Bottom controls -->
+    <div class="p-3 border-t border-slate-200 space-y-2">
       <button
         type="button"
-        class="mt-2.5 w-full rounded-lg bg-slate-800/80 hover:bg-slate-800 px-3 py-2 flex items-center justify-between text-xs transition-colors border border-slate-700/60"
-        title="填写或管理临时 API Key（仅存 sessionStorage）"
+        class="w-full rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-2 flex items-center justify-between text-xs transition-colors"
+        title="配置模型 API Key（仅临时保存在当前浏览器会话）"
         @click="showLlmSettings = true"
       >
         <span class="flex items-center gap-2 min-w-0">
-          <KeyRound
+          <SlidersHorizontal
             class="w-3.5 h-3.5 shrink-0"
-            :class="hasCustomKey ? 'text-emerald-400' : 'text-slate-400'"
+            :class="hasCustomKey ? 'text-emerald-600' : 'text-slate-500'"
           />
           <span
             class="truncate"
-            :class="hasCustomKey ? 'text-emerald-300 font-medium' : 'text-slate-300'"
+            :class="hasCustomKey ? 'text-slate-900 font-medium' : 'text-slate-600'"
           >
-            {{ hasCustomKey ? `已启用 · ${llmConfigState.model}` : "演示模式 · 配置 Key" }}
+            {{ hasCustomKey ? llmConfigState.model : "模型引擎配置" }}
           </span>
         </span>
-        <span class="text-[10px] text-slate-500 shrink-0 ml-1">BYOK</span>
+        <span
+          class="w-1.5 h-1.5 rounded-full shrink-0"
+          :class="hasCustomKey ? 'bg-emerald-500' : 'bg-slate-300'"
+        />
       </button>
 
-      <div class="mt-3 flex items-center justify-between px-1 text-xs text-slate-400">
-        <span class="font-mono text-slate-200 truncate">
-          {{ authStore.user?.username || "demo_user" }}
-        </span>
+      <div class="flex items-center justify-between px-1 pt-0.5 text-xs">
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-slate-400 hover:text-rose-300 hover:bg-slate-800 transition-colors"
+          class="flex items-center gap-2 min-w-0 text-left hover:opacity-80"
+          :title="statusTitle"
+          @click="appStore.checkBackendHealth()"
+        >
+          <span class="w-2 h-2 rounded-full shrink-0" :class="statusDotClass" />
+          <span class="font-medium text-slate-700 truncate">
+            {{ authStore.user?.username || "demo_user" }}
+          </span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors"
           title="退出登录"
           @click="handleLogout"
         >
           <LogOut class="w-3.5 h-3.5" />
-          退出
         </button>
       </div>
     </div>

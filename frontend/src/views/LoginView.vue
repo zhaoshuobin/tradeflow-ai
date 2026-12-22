@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Loader2, ShieldCheck, Sparkles, Zap } from "lucide-vue-next";
+import { ArrowRight, Loader2, ShieldCheck } from "lucide-vue-next";
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -59,66 +59,65 @@ async function handleRegisterSubmit(): Promise<void> {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden shadow-2xl border border-slate-800 bg-white">
-      <!-- Left Hero Panel -->
+  <div class="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-xl overflow-hidden shadow-lg border border-slate-200 bg-white">
+      <!-- Left Brand Panel -->
       <div class="lg:col-span-5 bg-slate-900 text-slate-100 p-8 flex flex-col justify-between">
         <div class="space-y-4">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center ring-1 ring-indigo-500/30">
-              <Sparkles class="w-5 h-5" />
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-md bg-white text-slate-900 flex items-center justify-center font-mono text-xs font-bold">
+              TF
             </div>
             <div>
-              <div class="font-semibold text-lg text-white">TradeFlow AI</div>
-              <div class="text-xs text-slate-400">B2B 外贸智能询盘与报价工作台</div>
+              <div class="font-semibold text-base text-white leading-tight">TradeFlow</div>
+              <div class="text-xs text-slate-400">B2B 外贸询盘与报价工作台</div>
             </div>
           </div>
 
-          <h1 class="text-2xl font-bold text-white leading-snug pt-2">
-            30 秒完成多语种询盘解析、阶梯算价与 PDF 报价单
+          <h1 class="text-xl font-semibold text-white leading-snug pt-3">
+            多语种询盘解析、精准阶梯报价与合规回函一体化平台
           </h1>
           <p class="text-xs text-slate-400 leading-relaxed">
-            大模型专注理解与写作，纯 Python 确定性引擎负责查库与算价，结合 pgvector RRF 混合检索实现页码级溯源。
+            面向出口制造与贸易团队，自动解析客户外语 RFQ 邮件、核算阶梯单价与装箱体积，并基于企业认证文档生成可溯源报价回函。
           </p>
         </div>
 
         <div class="mt-8 space-y-2.5 text-xs text-slate-300">
           <div class="flex items-center gap-2">
             <ShieldCheck class="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>多租户数据隔离（JWT + owner_id）</span>
+            <span>独立工作空间数据隔离</span>
           </div>
           <div class="flex items-center gap-2">
             <ShieldCheck class="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>内置 10 款外贸产品与 3 封英/西/德语示例询盘</span>
+            <span>支持英文 PDF 报价单与多语种回函导出</span>
           </div>
         </div>
       </div>
 
       <!-- Right Auth Form Panel -->
       <div class="lg:col-span-7 p-8 space-y-6">
-        <!-- Prominent One-Click Demo Account CTA -->
-        <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-4 space-y-2.5">
+        <!-- Quick Sandbox Access -->
+        <div class="rounded-lg bg-slate-50 border border-slate-200 p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-indigo-900">
-              面试官 / 快速预览通道
+            <span class="text-xs font-semibold text-slate-900">
+              体验沙盒环境
             </span>
-            <span class="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-mono text-indigo-700">
+            <span class="rounded bg-slate-200/80 px-2 py-0.5 text-[11px] font-mono text-slate-700">
               demo_user
             </span>
           </div>
-          <p class="text-xs text-indigo-700">
-            无需注册，一键免密登录演示账号，直接浏览预置产品库、多语种示例询盘与看板。
+          <p class="text-xs text-slate-500">
+            无需注册，一键进入预置产品目录、外贸政策库与多语种询盘的完整工作台。
           </p>
           <button
             type="button"
             :disabled="authStore.loading"
-            class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 shadow-sm transition-colors disabled:opacity-50"
+            class="w-full inline-flex items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors disabled:opacity-50"
             @click="handleDemoLogin"
           >
-            <Loader2 v-if="authStore.loading" class="w-4 h-4 animate-spin" />
-            <Zap v-else class="w-4 h-4" />
-            <span>一键体验演示账号</span>
-            <ArrowRight class="w-4 h-4" />
+            <Loader2 v-if="authStore.loading" class="w-3.5 h-3.5 animate-spin" />
+            <span>一键进入体验工作台</span>
+            <ArrowRight class="w-3.5 h-3.5" />
           </button>
         </div>
 
