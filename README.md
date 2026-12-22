@@ -1,5 +1,10 @@
 # TradeFlow AI — 外贸智能询盘与报价工作台
 
+[![CI](https://github.com/zhaoshuobin/tradeflow-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/zhaoshuobin/tradeflow-ai/actions/workflows/ci.yml)
+
+> **🌐 在线体验 Demo**：http://198.12.123.221:8080  
+> 点击登录页 **「一键体验演示账号」** 即可体验完整询盘解析、确定性报价单与知识库页码溯源；支持左下角 **BYOK（自带 API Key）** 临时接入 DeepSeek 等模型（密钥仅存浏览器 `sessionStorage`，不落盘且具备 SSRF HTTPS 域名白名单、公网限流与演示资产防误删保护）。
+>
 > **核心工程原则：大模型负责理解与多语种写作，纯 Python 代码负责查库与确定性算价，严禁大模型直接心算报价金额。**
 
 TradeFlow AI 是一个面向 B2B 外贸业务场景的 AI 全栈工作台：输入客户发来的英语 / 西班牙语 / 德语等多语种询盘，系统通过 **原生 OpenAI SDK Function Calling 循环** + **PostgreSQL `pgvector` RRF 混合检索** + **纯 Python `Decimal` 确定性报价引擎**，实时流式（SSE）输出中文翻译、结构化意图、工具调用轨迹、可编辑阶梯报价单、带页码溯源的外语回复邮件以及标准英文 PDF Quotation。
